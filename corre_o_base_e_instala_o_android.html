@@ -1,0 +1,1858 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#090d16" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Diárias & Dívida" />
+  <title>Controle de Diárias &amp; Dívida</title>
+
+  <!-- Fonte Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            surface: '#090d16',
+            card: '#111827',
+            cardAlt: '#162033',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Ajustes finos para experiência mobile sem rolagem lateral e sem setas numéricas */
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      background-color: #090d16;
+      color: #f8fafc;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Barra de rolagem sutil para faixa de semanas */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-surface text-slate-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Container principal responsivo mobile-first -->
+  <div id="app" class="mx-auto flex min-h-screen w-full max-w-2xl flex-col pb-10">
+
+    <!-- Cabeçalho fixo compacto com resumo geral e botão de ajustes -->
+    <header class="sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/95 px-3.5 py-3 backdrop-blur-md sm:px-5">
+      <div class="mb-2.5 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.75)]"></span>
+            <h1 class="truncate text-base font-bold tracking-tight text-white sm:text-lg">
+              Controle de Diárias &amp; Dívida
+            </h1>
+          </div>
+          <p id="headerMeta" class="mt-0.5 truncate text-xs text-slate-400">
+            Diária R$ 300,00 · Abate 2 dias/sem
+          </p>
+        </div>
+
+        <div class="flex shrink-0 items-center gap-1.5">
+          <button
+            id="btnOpenAlarmGuide"
+            type="button"
+            title="Ligar ao despertador do celular"
+            class="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-2.5 py-2 text-xs font-bold text-amber-300 transition hover:bg-amber-500/25 active:scale-95"
+          >
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>Despertador</span>
+          </button>
+
+          <button
+            id="btnOpenBackup"
+            type="button"
+            title="Exportar ou restaurar backup"
+            class="inline-flex items-center gap-1 rounded-xl border border-slate-700/80 bg-slate-900 px-2.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-emerald-500/50 hover:text-emerald-300 active:scale-95"
+          >
+            <svg class="h-4 w-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+            </svg>
+            <span class="hidden sm:inline">Backup</span>
+          </button>
+
+          <button
+            id="btnOpenSettings"
+            type="button"
+            aria-label="Ajustes de valores"
+            class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-700/80 bg-slate-900 text-slate-200 transition hover:border-slate-500 hover:bg-slate-800 active:scale-95"
+          >
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 3 Indicadores principais: Dívida Inicial, Saldo Devedor Atual, Total Líquido Recebido -->
+      <div class="grid grid-cols-3 gap-2">
+        <div class="rounded-2xl border border-slate-800 bg-card px-2.5 py-2 sm:px-3">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            Dívida Inicial
+          </div>
+          <div id="summaryInitialDebt" class="mt-0.5 truncate text-xs font-bold text-slate-200 sm:text-sm">
+            R$ 4.100,00
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-amber-500/30 bg-amber-950/25 px-2.5 py-2 sm:px-3">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-amber-300/90">
+            Saldo Devedor
+          </div>
+          <div id="summaryRemainingDebt" class="mt-0.5 truncate text-xs font-extrabold text-amber-300 sm:text-sm">
+            R$ 4.100,00
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-emerald-500/30 bg-emerald-950/25 px-2.5 py-2 sm:px-3">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-emerald-300/90">
+            Total Recebido
+          </div>
+          <div id="summaryTotalNet" class="mt-0.5 truncate text-xs font-extrabold text-emerald-300 sm:text-sm">
+            R$ 0,00
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de progresso discreta do abatimento da dívida -->
+      <div class="mt-2.5">
+        <div class="mb-1 flex items-center justify-between text-[11px] text-slate-400">
+          <span id="debtProgressLabel">Abatido: R$ 0,00 (0%)</span>
+          <span id="debtStatusBadge" class="font-semibold text-amber-300">Em aberto</span>
+        </div>
+        <div class="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+          <div
+            id="debtProgressBar"
+            class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-300"
+            style="width: 0%"
+          ></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Conteúdo principal -->
+    <main class="flex-1 space-y-4 px-3.5 pt-4 sm:px-5">
+
+      <!-- Faixa de instalação / atalho na tela inicial do Android -->
+      <section
+        id="androidInstallBanner"
+        aria-label="Instalar na tela inicial do Android"
+        class="rounded-3xl border border-sky-500/35 bg-gradient-to-r from-slate-900 via-card to-sky-950/30 p-3.5 shadow-lg"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-extrabold text-sky-300">
+              Tela inicial do Android
+            </div>
+            <p id="androidInstallHint" class="mt-0.5 text-[11px] leading-snug text-slate-300">
+              No Chrome do Android, toque nos <strong>3 pontinhos (⋮)</strong> &gt; <strong>Adicionar à tela inicial</strong> ou <strong>Instalar aplicativo</strong>. Se estiver dentro de um quadro, abra o link fora dele primeiro.
+            </p>
+          </div>
+          <button
+            id="btnTriggerInstall"
+            type="button"
+            class="shrink-0 rounded-xl bg-sky-400 px-3 py-2 text-xs font-extrabold text-slate-950 transition hover:bg-sky-300 active:scale-95"
+          >
+            Como Instalar
+          </button>
+        </div>
+      </section>
+
+      <!-- Card de Check-in Rápido do Dia (estilo Alarme / Confirmação Matinal) -->
+      <section
+        id="todayCheckinCard"
+        aria-label="Check-in rápido de hoje"
+        class="rounded-3xl border border-emerald-500/35 bg-gradient-to-br from-slate-900 via-card to-emerald-950/25 p-4 shadow-xl sm:p-5"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500/15 text-amber-300">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+              </svg>
+            </span>
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                Check-in Matinal
+              </span>
+              <p id="todayDateSubtitle" class="text-xs text-slate-400">
+                Detectando dia da semana...
+              </p>
+            </div>
+          </div>
+
+          <!-- Seletor rápido da semana ativa para o check-in -->
+          <div class="flex items-center gap-1.5">
+            <label for="quickActiveWeekSelect" class="text-[11px] font-semibold text-slate-400">
+              Semana:
+            </label>
+            <select
+              id="quickActiveWeekSelect"
+              class="rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-bold text-emerald-300 focus:border-emerald-500 focus:outline-none"
+            ></select>
+
+            <button
+              id="btnSimulateAlarm"
+              type="button"
+              title="Abrir tela cheia estilo despertador"
+              class="rounded-xl border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 transition hover:border-amber-400/50 hover:text-amber-300 active:scale-95"
+            >
+              Simular Despertador
+            </button>
+          </div>
+        </div>
+
+        <!-- Corpo dinâmico do dia atual (Seg-Sáb ou Domingo) -->
+        <div id="todayCheckinBody" class="mt-3.5">
+          <!-- Renderizado via JS -->
+        </div>
+      </section>
+
+      <!-- Seletor de semanas em abas/pílulas + botão Nova Semana -->
+      <section aria-label="Seleção de semana">
+        <div
+          id="weekTabsContainer"
+          class="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1"
+        >
+          <!-- Renderizado via JS -->
+        </div>
+      </section>
+
+      <!-- Cartão principal da semana ativa: Check-in + Vale por dia da semana -->
+      <section
+        aria-label="Check-in e vales da semana"
+        class="rounded-3xl border border-slate-800 bg-card p-4 shadow-xl sm:p-5"
+      >
+        <div class="mb-3.5 flex items-center justify-between gap-2">
+          <div>
+            <h2 id="weekTitle" class="text-base font-bold text-white sm:text-lg">
+              Semana 1
+            </h2>
+            <p class="text-xs text-slate-400">
+              Toque no dia para marcar presença e informe o vale no dia exato.
+            </p>
+          </div>
+          <span
+            id="weekDaysBadge"
+            class="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-300"
+          >
+            0 dias trab.
+          </span>
+        </div>
+
+        <!-- Grade de 6 dias (Seg a Sáb): 2 colunas no celular, 3 no tablet, 6 no desktop -->
+        <div id="daysGrid" class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+          <!-- Renderizado via JS -->
+        </div>
+
+        <!-- Resumo financeiro do fechamento da semana -->
+        <div class="mt-4 rounded-2xl border border-slate-800/90 bg-slate-950/70 p-3.5">
+          <div class="mb-2.5 flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">
+              Fechamento da Semana
+            </span>
+            <button
+              id="btnCopySummary"
+              type="button"
+              class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-bold text-emerald-300 transition hover:bg-emerald-500/20 active:scale-95"
+            >
+              <span>Copiar Resumo</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+            <div class="rounded-xl bg-slate-900/90 p-2.5">
+              <div class="text-[10px] font-semibold uppercase text-slate-400">Valor Bruto</div>
+              <div id="wkGross" class="mt-0.5 text-sm font-bold text-white">R$ 0,00</div>
+            </div>
+
+            <div class="rounded-xl bg-slate-900/90 p-2.5">
+              <div class="text-[10px] font-semibold uppercase text-amber-300/90">Abatido Dívida</div>
+              <div id="wkAbated" class="mt-0.5 text-sm font-bold text-amber-300">- R$ 0,00</div>
+              <div id="wkAbatedDaysText" class="text-[10px] text-slate-400">0 dia(s)</div>
+            </div>
+
+            <div class="rounded-xl bg-slate-900/90 p-2.5">
+              <div class="text-[10px] font-semibold uppercase text-rose-300/90">Vales na Sem.</div>
+              <div id="wkAdvances" class="mt-0.5 text-sm font-bold text-rose-300">- R$ 0,00</div>
+            </div>
+
+            <div class="rounded-xl border border-emerald-500/30 bg-emerald-950/25 p-2.5">
+              <div class="text-[10px] font-semibold uppercase text-emerald-300">Líquido a Receber</div>
+              <div id="wkNet" class="mt-0.5 text-sm font-extrabold text-emerald-300">R$ 0,00</div>
+            </div>
+
+            <div class="col-span-2 rounded-xl bg-slate-900/90 p-2.5 sm:col-span-1">
+              <div class="text-[10px] font-semibold uppercase text-slate-400">Resta da Conta</div>
+              <div id="wkRemainingDebt" class="mt-0.5 text-sm font-bold text-slate-200">R$ 4.100,00</div>
+            </div>
+          </div>
+
+          <!-- Aviso caso os vales + abatimento ultrapassem o valor bruto da semana -->
+          <div
+            id="wkNegativeWarning"
+            class="mt-2.5 hidden rounded-xl border border-rose-500/40 bg-rose-950/30 px-3 py-2 text-xs font-medium text-rose-200"
+          >
+            Atenção: os descontos e vales desta semana superaram o valor bruto em
+            <span id="wkNegativeAmount" class="font-bold">R$ 0,00</span>.
+          </div>
+        </div>
+      </section>
+
+      <!-- Visão geral de todas as semanas -->
+      <section
+        aria-label="Resumo de todas as semanas"
+        class="rounded-3xl border border-slate-800 bg-card p-4 shadow-xl sm:p-5"
+      >
+        <div class="mb-3 flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-white">Visão Geral das Semanas</h2>
+            <p class="text-xs text-slate-400">Toque em qualquer semana para abrir e editar.</p>
+          </div>
+          <button
+            id="btnAddWeekInline"
+            type="button"
+            class="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-slate-200 transition hover:border-emerald-500/40 hover:text-emerald-300 active:scale-95"
+          >
+            + Semana
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[520px] border-collapse text-left text-xs">
+            <thead>
+              <tr class="border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <th class="py-2 pr-2">Semana</th>
+                <th class="px-2 py-2 text-center">Dias</th>
+                <th class="px-2 py-2 text-right">Abatido</th>
+                <th class="px-2 py-2 text-right">Vales</th>
+                <th class="px-2 py-2 text-right">Líquido</th>
+                <th class="py-2 pl-2 text-right">Saldo Dívida</th>
+              </tr>
+            </thead>
+            <tbody id="allWeeksTableBody" class="divide-y divide-slate-800/70">
+              <!-- Renderizado via JS -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Rodapé com botão de backup e resetar dados -->
+      <footer class="flex flex-wrap items-center justify-between gap-3 px-1 pt-1 text-xs text-slate-500">
+        <span>Salvo neste aparelho · Use Backup para proteger dados.</span>
+        <div class="flex items-center gap-2">
+          <button
+            id="btnFooterBackup"
+            type="button"
+            class="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 font-semibold text-slate-200 transition hover:border-emerald-500/40 hover:text-emerald-300 active:scale-95"
+          >
+            Exportar / Restaurar Backup
+          </button>
+          <button
+            id="btnResetData"
+            type="button"
+            class="rounded-xl border border-rose-500/30 bg-rose-950/20 px-3 py-2 font-semibold text-rose-300 transition hover:bg-rose-950/40 active:scale-95"
+          >
+            Resetar Dados
+          </button>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Modal Estilo Despertador Matinal (Confirmação de 1 toque ao acordar) -->
+  <div
+    id="alarmPromptModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/95 p-4 backdrop-blur-md"
+  >
+    <div class="w-full max-w-md rounded-3xl border border-amber-500/40 bg-card p-6 text-center shadow-2xl">
+      <div class="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/40">
+        <svg class="h-8 w-8 animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </div>
+
+      <div class="inline-flex items-center gap-1.5 rounded-full bg-slate-800 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-300">
+        <span>Check-in do Despertador</span>
+        <span>·</span>
+        <span id="alarmModalWeekBadge">Semana 1</span>
+      </div>
+
+      <h2 id="alarmModalQuestion" class="mt-4 text-2xl font-extrabold leading-tight tracking-tight text-white">
+        Hoje é Segunda-feira — Você vai trabalhar hoje?
+      </h2>
+
+      <p id="alarmModalSubtext" class="mt-2 text-xs text-slate-400">
+        Toque abaixo para registrar automaticamente na sua semana.
+      </p>
+
+      <!-- Seletor rápido caso o usuário queira ajustar a semana antes de confirmar -->
+      <div class="mt-3 flex items-center justify-center gap-2">
+        <label for="alarmModalWeekSelect" class="text-xs font-semibold text-slate-400">
+          Lançar na:
+        </label>
+        <select
+          id="alarmModalWeekSelect"
+          class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-bold text-emerald-300 focus:border-emerald-500 focus:outline-none"
+        ></select>
+      </div>
+
+      <!-- Botões grandes fáceis de tocar com uma mão -->
+      <div id="alarmModalActions" class="mt-5 space-y-3">
+        <button
+          id="btnAlarmConfirmYes"
+          type="button"
+          class="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-5 py-4 text-base font-extrabold text-slate-950 shadow-lg shadow-emerald-500/25 transition hover:bg-emerald-400 active:scale-[0.98]"
+        >
+          <span>✓ SIM, VOU TRABALHAR (+R$ 300,00)</span>
+        </button>
+
+        <button
+          id="btnAlarmConfirmNo"
+          type="button"
+          class="flex w-full items-center justify-center gap-2 rounded-2xl border border-rose-500/35 bg-rose-950/25 px-5 py-3.5 text-sm font-bold text-rose-200 transition hover:bg-rose-950/40 active:scale-[0.98]"
+        >
+          <span>✕ NÃO VOU HOJE (Folga / Não trabalhou)</span>
+        </button>
+      </div>
+
+      <button
+        id="btnCloseAlarmModal"
+        type="button"
+        class="mt-4 text-xs font-semibold text-slate-400 underline-offset-4 hover:text-slate-200 hover:underline"
+      >
+        Fechar e ir para a tabela completa
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal: Como ligar no Despertador do Celular (iPhone e Android) -->
+  <div
+    id="alarmGuideModal"
+    class="fixed inset-0 z-50 hidden items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+  >
+    <div class="w-full max-w-md rounded-t-3xl border border-slate-800 bg-card p-5 shadow-2xl sm:rounded-3xl">
+      <div class="mb-3 flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-white">Ligar ao Despertador do Celular</h2>
+          <p class="text-xs text-slate-400">Abra o check-in assim que o alarme tocar.</p>
+        </div>
+        <button
+          id="btnCloseAlarmGuide"
+          type="button"
+          class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs leading-relaxed text-slate-300">
+        <div class="rounded-2xl border border-slate-800 bg-slate-950/70 p-3.5">
+          <div class="mb-1 font-bold text-white">iPhone (App Atalhos):</div>
+          <ol class="list-inside list-decimal space-y-1 text-slate-300">
+            <li>Abra o app <strong>Atalhos</strong> &gt; aba <strong>Automação</strong> &gt; toque em <strong>+</strong>.</li>
+            <li>Escolha <strong>Alarme</strong> &gt; <strong>É interrompido</strong> (seu alarme de trabalho) &gt; <strong>Executar Imediatamente</strong>.</li>
+            <li>Adicione a ação <strong>Abrir URLs</strong> com o link deste app terminado em <code class="rounded bg-slate-800 px-1.5 py-0.5 text-amber-300">?checkin=1</code>.</li>
+          </ol>
+        </div>
+
+        <div class="rounded-2xl border border-slate-800 bg-slate-950/70 p-3.5">
+          <div class="mb-1 font-bold text-white">Android (Modos e Rotinas / MacroDroid):</div>
+          <ol class="list-inside list-decimal space-y-1 text-slate-300">
+            <li>Abra <strong>Configurações</strong> &gt; <strong>Modos e Rotinas</strong> (Samsung) ou app <strong>MacroDroid</strong>.</li>
+            <li>Defina em <strong>Se</strong>: <em>Alarme dispensado</em> (horário de trabalho, Seg a Sáb).</li>
+            <li>Defina em <strong>Então</strong>: <em>Abrir site / aplicativo</em> com o link do app + <code class="rounded bg-slate-800 px-1.5 py-0.5 text-amber-300">?checkin=1</code>.</li>
+          </ol>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <button
+            id="btnCopyAlarmLink"
+            type="button"
+            class="flex-1 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2.5 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25"
+          >
+            Copiar Link com ?checkin=1
+          </button>
+          <button
+            id="btnTestAlarmFromGuide"
+            type="button"
+            class="rounded-xl bg-amber-500 px-3.5 py-2.5 text-xs font-bold text-slate-950 hover:bg-amber-400"
+          >
+            Testar Agora
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Exportar / Restaurar Backup (Proteção contra limpeza de memória) -->
+  <div
+    id="backupModal"
+    class="fixed inset-0 z-50 hidden items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+  >
+    <div class="w-full max-w-md rounded-t-3xl border border-slate-800 bg-card p-5 shadow-2xl sm:rounded-3xl">
+      <div class="mb-3 flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-white">Backup &amp; Restauração</h2>
+          <p class="text-xs text-slate-400">Salve uma cópia antes de limpar dados do celular.</p>
+        </div>
+        <button
+          id="btnCloseBackup"
+          type="button"
+          class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            id="btnCopyBackupJson"
+            type="button"
+            class="rounded-xl bg-emerald-500 px-3 py-2.5 text-xs font-bold text-slate-950 hover:bg-emerald-400"
+          >
+            Copiar Código Backup
+          </button>
+          <button
+            id="btnDownloadBackupFile"
+            type="button"
+            class="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-xs font-bold text-slate-200 hover:bg-slate-800"
+          >
+            Baixar Arquivo .JSON
+          </button>
+        </div>
+
+        <div>
+          <label for="backupTextarea" class="mb-1 block text-xs font-semibold text-slate-300">
+            Código do Backup (ou cole aqui para restaurar):
+          </label>
+          <textarea
+            id="backupTextarea"
+            rows="4"
+            placeholder="Cole aqui o código de backup salvo anteriormente..."
+            class="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 font-mono text-[11px] text-slate-200 focus:border-emerald-500 focus:outline-none"
+          ></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2">
+          <button
+            id="btnRestoreBackup"
+            type="button"
+            class="w-full rounded-xl border border-amber-500/40 bg-amber-500/15 px-4 py-2.5 text-xs font-bold text-amber-300 hover:bg-amber-500/25"
+          >
+            Restaurar Dados Colados
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast / Caixa de mensagem flutuante (substitui alert) -->
+  <div
+    id="toastMessage"
+    role="status"
+    aria-live="polite"
+    class="pointer-events-none fixed inset-x-4 bottom-5 z-50 mx-auto max-w-md translate-y-4 rounded-2xl border border-emerald-500/40 bg-slate-900/95 px-4 py-3 text-center text-xs font-semibold text-emerald-200 opacity-0 shadow-2xl backdrop-blur-md transition-all duration-200"
+  >
+    Mensagem
+  </div>
+
+  <!-- Modal de Ajustes (Diária, Dívida Inicial, Dias Abatidos/Semana) -->
+  <div
+    id="settingsModal"
+    class="fixed inset-0 z-50 hidden items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+  >
+    <div class="w-full max-w-md rounded-t-3xl border border-slate-800 bg-card p-5 shadow-2xl sm:rounded-3xl">
+      <div class="mb-4 flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-white">Ajustes da Conta e Diária</h2>
+          <p class="text-xs text-slate-400">Altere se precisar ajustar valores base.</p>
+        </div>
+        <button
+          id="btnCloseSettings"
+          type="button"
+          class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700"
+        >
+          ✕
+        </button>
+      </div>
+
+      <form id="settingsForm" class="space-y-3.5">
+        <div>
+          <label for="inputInitialDebt" class="mb-1 block text-xs font-semibold text-slate-300">
+            Dívida Inicial (R$)
+          </label>
+          <input
+            id="inputInitialDebt"
+            type="number"
+            step="0.01"
+            min="0"
+            required
+            class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm font-semibold text-white focus:border-emerald-500 focus:outline-none"
+          />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="inputDailyRate" class="mb-1 block text-xs font-semibold text-slate-300">
+              Valor da Diária (R$)
+            </label>
+            <input
+              id="inputDailyRate"
+              type="number"
+              step="0.01"
+              min="0"
+              required
+              class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm font-semibold text-white focus:border-emerald-500 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="inputAbateDays" class="mb-1 block text-xs font-semibold text-slate-300">
+              Dias Abatidos / Sem.
+            </label>
+            <input
+              id="inputAbateDays"
+              type="number"
+              step="1"
+              min="0"
+              max="6"
+              required
+              class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm font-semibold text-white focus:border-emerald-500 focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button
+            id="btnCancelSettings"
+            type="button"
+            class="rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-xs font-semibold text-slate-300 hover:bg-slate-800"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-bold text-slate-950 shadow-lg shadow-emerald-500/20 hover:bg-emerald-400"
+          >
+            Salvar Ajustes
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal de Confirmação customizado (substitui confirm()) -->
+  <div
+    id="confirmModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+  >
+    <div class="w-full max-w-sm rounded-3xl border border-slate-800 bg-card p-5 shadow-2xl">
+      <h3 id="confirmTitle" class="text-base font-bold text-white">Confirmar ação</h3>
+      <p id="confirmDescription" class="mt-1.5 text-xs leading-relaxed text-slate-300">
+        Tem certeza?
+      </p>
+      <div class="mt-4 flex items-center justify-end gap-2">
+        <button
+          id="btnConfirmCancel"
+          type="button"
+          class="rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800"
+        >
+          Cancelar
+        </button>
+        <button
+          id="btnConfirmOk"
+          type="button"
+          class="rounded-xl bg-rose-500 px-4 py-2 text-xs font-bold text-white hover:bg-rose-400"
+        >
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // CONFIGURAÇÃO INICIAL E CONSTANTES
+      // =========================================================================
+      const STORAGE_KEY = 'controle_diarias_divida_v1';
+
+      const DAYS_CONFIG = [
+        { key: 'seg', short: 'Seg', full: 'Segunda-feira', jsDay: 1 },
+        { key: 'ter', short: 'Ter', full: 'Terça-feira', jsDay: 2 },
+        { key: 'qua', short: 'Qua', full: 'Quarta-feira', jsDay: 3 },
+        { key: 'qui', short: 'Qui', full: 'Quinta-feira', jsDay: 4 },
+        { key: 'sex', short: 'Sex', full: 'Sexta-feira', jsDay: 5 },
+        { key: 'sab', short: 'Sáb', full: 'Sábado', jsDay: 6 },
+      ];
+
+      function getTodayDayInfo() {
+        const now = new Date();
+        const jsDay = now.getDay(); // 0 = Domingo, 1 = Segunda ... 6 = Sábado
+        const found = DAYS_CONFIG.find((d) => d.jsDay === jsDay) || null;
+        const formattedDate = now.toLocaleDateString('pt-BR', {
+          day: '2-digit',
+          month: '2-digit',
+        });
+        return {
+          jsDay,
+          isSunday: jsDay === 0,
+          dayConfig: found,
+          formattedDate,
+        };
+      }
+
+      function createEmptyDays() {
+        const obj = {};
+        DAYS_CONFIG.forEach((d) => {
+          obj[d.key] = {
+            worked: false,
+            vale: 0,
+            declinedToday: false,
+          };
+        });
+        return obj;
+      }
+
+      function createWeek(number) {
+        return {
+          id: `sem-${number}`,
+          number,
+          label: `Sem ${number}`,
+          fullLabel: `Semana ${number}`,
+          days: createEmptyDays(),
+        };
+      }
+
+      function getDefaultState() {
+        const weeks = [];
+        for (let i = 1; i <= 8; i++) {
+          weeks.push(createWeek(i));
+        }
+        return {
+          settings: {
+            initialDebt: 4100,
+            dailyRate: 300,
+            abateDaysPerWeek: 2,
+          },
+          activeWeekIndex: 0,
+          weeks,
+        };
+      }
+
+      // =========================================================================
+      // UTILITÁRIOS DE MOEDA E FORMATAÇÃO (PT-BR / BRL)
+      // =========================================================================
+      const brlFormatter = new Intl.NumberFormat('pt-BR', {
+        style: 'currency',
+        currency: 'BRL',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+
+      function formatBRL(value) {
+        const safe = Number.isFinite(value) ? value : 0;
+        return brlFormatter.format(safe);
+      }
+
+      function sanitizeMoney(raw) {
+        if (typeof raw === 'number') {
+          return Number.isFinite(raw) && raw >= 0 ? Math.round(raw * 100) / 100 : 0;
+        }
+        if (typeof raw !== 'string') return 0;
+        const normalized = raw.replace(',', '.').trim();
+        const parsed = parseFloat(normalized);
+        return Number.isFinite(parsed) && parsed >= 0 ? Math.round(parsed * 100) / 100 : 0;
+      }
+
+      // =========================================================================
+      // PERSISTÊNCIA (LOCALSTORAGE + PWA MANIFEST/SW INLINE)
+      // =========================================================================
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return getDefaultState();
+
+          const parsed = JSON.parse(raw);
+          const def = getDefaultState();
+
+          const settings = {
+            initialDebt: sanitizeMoney(parsed?.settings?.initialDebt ?? def.settings.initialDebt),
+            dailyRate: sanitizeMoney(parsed?.settings?.dailyRate ?? def.settings.dailyRate),
+            abateDaysPerWeek: Math.max(
+              0,
+              Math.min(6, parseInt(parsed?.settings?.abateDaysPerWeek ?? def.settings.abateDaysPerWeek, 10) || 0)
+            ),
+          };
+
+          const rawWeeks = Array.isArray(parsed?.weeks) && parsed.weeks.length > 0
+            ? parsed.weeks
+            : def.weeks;
+
+          const weeks = rawWeeks.map((w, idx) => {
+            const num = idx + 1;
+            const days = createEmptyDays();
+            DAYS_CONFIG.forEach((d) => {
+              const savedDay = w?.days?.[d.key];
+              days[d.key] = {
+                worked: Boolean(savedDay?.worked),
+                vale: sanitizeMoney(savedDay?.vale ?? 0),
+                declinedToday: Boolean(savedDay?.declinedToday),
+              };
+            });
+            return {
+              id: w?.id || `sem-${num}`,
+              number: num,
+              label: `Sem ${num}`,
+              fullLabel: `Semana ${num}`,
+              days,
+            };
+          });
+
+          const activeWeekIndex = Math.max(
+            0,
+            Math.min(weeks.length - 1, parseInt(parsed?.activeWeekIndex ?? 0, 10) || 0)
+          );
+
+          return { settings, activeWeekIndex, weeks };
+        } catch (err) {
+          console.error('Erro ao carregar dados salvos:', err);
+          return getDefaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.error('Erro ao salvar dados no localStorage:', err);
+        }
+      }
+
+      function registerInlinePwa() {
+        try {
+          const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="44" fill="#090d16"/><rect x="12" y="12" width="168" height="168" rx="36" fill="none" stroke="#10b981" stroke-width="6"/><text x="96" y="114" font-family="Inter,Arial,sans-serif" font-size="68" font-weight="800" fill="#34d399" text-anchor="middle">R$</text></svg>`;
+          const iconDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+
+          const manifest = {
+            name: 'Controle de Diárias & Dívida',
+            short_name: 'Diárias & Dívida',
+            start_url: window.location.href,
+            scope: './',
+            display: 'standalone',
+            background_color: '#090d16',
+            theme_color: '#090d16',
+            lang: 'pt-BR',
+            icons: [
+              {
+                src: iconDataUrl,
+                sizes: '192x192 512x512',
+                type: 'image/svg+xml',
+                purpose: 'any maskable',
+              },
+            ],
+          };
+          const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+          const manifestUrl = URL.createObjectURL(blob);
+          const link = document.createElement('link');
+          link.rel = 'manifest';
+          link.href = manifestUrl;
+          document.head.appendChild(link);
+
+          if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+            const swCode = `
+              const CACHE_NAME = 'diarias-divida-cache-v1';
+              self.addEventListener('install', (event) => {
+                self.skipWaiting();
+              });
+              self.addEventListener('activate', (event) => {
+                event.waitUntil(self.clients.claim());
+              });
+              self.addEventListener('fetch', (event) => {
+                if (event.request.method !== 'GET') return;
+                event.respondWith(
+                  caches.match(event.request).then((cached) => {
+                    return cached || fetch(event.request).then((response) => {
+                      const copy = response.clone();
+                      caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+                      return response;
+                    }).catch(() => cached);
+                  })
+                );
+              });
+            `;
+            const swBlob = new Blob([swCode], { type: 'application/javascript' });
+            const swUrl = URL.createObjectURL(swBlob);
+            navigator.serviceWorker.register(swUrl).catch(() => {});
+          }
+        } catch (_) {}
+      }
+        } catch (_) {
+          // Falha silenciosa em ambientes restritos de preview
+        }
+      }
+
+      // =========================================================================
+      // MOTOR DE CÁLCULO SEMANAL E SALDO DEVEDOR ACUMULADO
+      // =========================================================================
+      function calculateAll(currentState) {
+        const { initialDebt, dailyRate, abateDaysPerWeek } = currentState.settings;
+        let runningDebt = initialDebt;
+        let totalAbated = 0;
+        let totalNetReceived = 0;
+
+        const computedWeeks = currentState.weeks.map((week) => {
+          let workedDays = 0;
+          let weekAdvances = 0;
+
+          DAYS_CONFIG.forEach((d) => {
+            const dayData = week.days[d.key];
+            if (dayData.worked) workedDays += 1;
+            weekAdvances += sanitizeMoney(dayData.vale);
+          });
+
+          const grossAmount = workedDays * dailyRate;
+
+          // Quantidade de dias que tentamos abater na semana (limitada aos dias trabalhados)
+          const candidateAbateDays = Math.min(abateDaysPerWeek, workedDays);
+          const candidateAbateAmount = candidateAbateDays * dailyRate;
+
+          // O abatimento nunca pode ultrapassar o saldo devedor restante
+          const actualAbatedAmount = Math.max(0, Math.min(runningDebt, candidateAbateAmount));
+
+          // Quantidade efetiva de dias abatidos (ajusta na última parcela caso sobre saldo menor que 1 diária)
+          const effectiveAbatedDays = dailyRate > 0
+            ? Math.min(candidateAbateDays, actualAbatedAmount / dailyRate)
+            : 0;
+
+          const remainingDebtAfterWeek = Math.max(0, runningDebt - actualAbatedAmount);
+          const netPayable = grossAmount - actualAbatedAmount - weekAdvances;
+
+          runningDebt = remainingDebtAfterWeek;
+          totalAbated += actualAbatedAmount;
+          totalNetReceived += netPayable;
+
+          return {
+            week,
+            workedDays,
+            grossAmount,
+            abatedDays: effectiveAbatedDays,
+            abatedAmount: actualAbatedAmount,
+            weekAdvances,
+            netPayable,
+            remainingDebt: remainingDebtAfterWeek,
+          };
+        });
+
+        const progressPct = initialDebt > 0
+          ? Math.min(100, Math.max(0, (totalAbated / initialDebt) * 100))
+          : 100;
+
+        return {
+          initialDebt,
+          remainingDebt: runningDebt,
+          totalAbated,
+          totalNetReceived,
+          progressPct,
+          weeks: computedWeeks,
+        };
+      }
+
+      // =========================================================================
+      // ESTADO E ELEMENTOS DO DOM
+      // =========================================================================
+      let state = loadState();
+      let toastTimer = null;
+      let pendingConfirmCallback = null;
+      let deferredInstallPrompt = null;
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        const installBtn = document.getElementById('btnTriggerInstall');
+        if (installBtn) {
+          installBtn.textContent = 'Instalar App';
+        }
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        showToast('App instalado na tela inicial!');
+      });
+
+      const els = {
+        headerMeta: document.getElementById('headerMeta'),
+        summaryInitialDebt: document.getElementById('summaryInitialDebt'),
+        summaryRemainingDebt: document.getElementById('summaryRemainingDebt'),
+        summaryTotalNet: document.getElementById('summaryTotalNet'),
+        debtProgressLabel: document.getElementById('debtProgressLabel'),
+        debtStatusBadge: document.getElementById('debtStatusBadge'),
+        debtProgressBar: document.getElementById('debtProgressBar'),
+
+        weekTabsContainer: document.getElementById('weekTabsContainer'),
+        weekTitle: document.getElementById('weekTitle'),
+        weekDaysBadge: document.getElementById('weekDaysBadge'),
+        daysGrid: document.getElementById('daysGrid'),
+
+        wkGross: document.getElementById('wkGross'),
+        wkAbated: document.getElementById('wkAbated'),
+        wkAbatedDaysText: document.getElementById('wkAbatedDaysText'),
+        wkAdvances: document.getElementById('wkAdvances'),
+        wkNet: document.getElementById('wkNet'),
+        wkRemainingDebt: document.getElementById('wkRemainingDebt'),
+        wkNegativeWarning: document.getElementById('wkNegativeWarning'),
+        wkNegativeAmount: document.getElementById('wkNegativeAmount'),
+
+        allWeeksTableBody: document.getElementById('allWeeksTableBody'),
+        btnAddWeekInline: document.getElementById('btnAddWeekInline'),
+        btnCopySummary: document.getElementById('btnCopySummary'),
+        btnResetData: document.getElementById('btnResetData'),
+
+        todayDateSubtitle: document.getElementById('todayDateSubtitle'),
+        quickActiveWeekSelect: document.getElementById('quickActiveWeekSelect'),
+        btnSimulateAlarm: document.getElementById('btnSimulateAlarm'),
+        todayCheckinBody: document.getElementById('todayCheckinBody'),
+
+        alarmPromptModal: document.getElementById('alarmPromptModal'),
+        alarmModalWeekBadge: document.getElementById('alarmModalWeekBadge'),
+        alarmModalQuestion: document.getElementById('alarmModalQuestion'),
+        alarmModalSubtext: document.getElementById('alarmModalSubtext'),
+        alarmModalWeekSelect: document.getElementById('alarmModalWeekSelect'),
+        alarmModalActions: document.getElementById('alarmModalActions'),
+        btnAlarmConfirmYes: document.getElementById('btnAlarmConfirmYes'),
+        btnAlarmConfirmNo: document.getElementById('btnAlarmConfirmNo'),
+        btnCloseAlarmModal: document.getElementById('btnCloseAlarmModal'),
+
+        alarmGuideModal: document.getElementById('alarmGuideModal'),
+        btnOpenAlarmGuide: document.getElementById('btnOpenAlarmGuide'),
+        btnCloseAlarmGuide: document.getElementById('btnCloseAlarmGuide'),
+        btnCopyAlarmLink: document.getElementById('btnCopyAlarmLink'),
+        btnTestAlarmFromGuide: document.getElementById('btnTestAlarmFromGuide'),
+
+        backupModal: document.getElementById('backupModal'),
+        btnOpenBackup: document.getElementById('btnOpenBackup'),
+        btnFooterBackup: document.getElementById('btnFooterBackup'),
+        btnCloseBackup: document.getElementById('btnCloseBackup'),
+        btnCopyBackupJson: document.getElementById('btnCopyBackupJson'),
+        btnDownloadBackupFile: document.getElementById('btnDownloadBackupFile'),
+        backupTextarea: document.getElementById('backupTextarea'),
+        btnRestoreBackup: document.getElementById('btnRestoreBackup'),
+
+        settingsModal: document.getElementById('settingsModal'),
+        btnOpenSettings: document.getElementById('btnOpenSettings'),
+        btnCloseSettings: document.getElementById('btnCloseSettings'),
+        btnCancelSettings: document.getElementById('btnCancelSettings'),
+        settingsForm: document.getElementById('settingsForm'),
+        inputInitialDebt: document.getElementById('inputInitialDebt'),
+        inputDailyRate: document.getElementById('inputDailyRate'),
+        inputAbateDays: document.getElementById('inputAbateDays'),
+
+        confirmModal: document.getElementById('confirmModal'),
+        confirmTitle: document.getElementById('confirmTitle'),
+        confirmDescription: document.getElementById('confirmDescription'),
+        btnConfirmCancel: document.getElementById('btnConfirmCancel'),
+        btnConfirmOk: document.getElementById('btnConfirmOk'),
+
+        toastMessage: document.getElementById('toastMessage'),
+        btnTriggerInstall: document.getElementById('btnTriggerInstall'),
+        androidInstallHint: document.getElementById('androidInstallHint'),
+      };
+
+      // =========================================================================
+      // CHECK-IN INTELIGENTE DO DIA E MODAL DESPERTADOR
+      // =========================================================================
+      function syncWeekSelectOptions(selectEl) {
+        if (!selectEl) return;
+        selectEl.innerHTML = '';
+        state.weeks.forEach((w, idx) => {
+          const opt = document.createElement('option');
+          opt.value = String(idx);
+          opt.textContent = w.fullLabel;
+          if (idx === state.activeWeekIndex) opt.selected = true;
+          selectEl.appendChild(opt);
+        });
+      }
+
+      function applyTodayCheckinDecision(willWork) {
+        const today = getTodayDayInfo();
+        const activeWeek = state.weeks[state.activeWeekIndex] || state.weeks[0];
+
+        if (today.isSunday || !today.dayConfig) {
+          showToast('Hoje é Domingo (descanso). Selecione um dia na semana se precisar.', true);
+          return;
+        }
+
+        const dayState = activeWeek.days[today.dayConfig.key];
+        if (willWork) {
+          dayState.worked = true;
+          dayState.declinedToday = false;
+          saveState();
+          render();
+          showToast(`Confirmado! ${today.dayConfig.short} marcado (+${formatBRL(state.settings.dailyRate)}) na ${activeWeek.fullLabel}.`);
+        } else {
+          dayState.worked = false;
+          dayState.declinedToday = true;
+          saveState();
+          render();
+          showToast(`Registrado: Folga / Não trabalhou (${today.dayConfig.short}) na ${activeWeek.fullLabel}.`, true);
+        }
+      }
+
+      function renderTodayCheckinCard() {
+        const today = getTodayDayInfo();
+        const activeWeek = state.weeks[state.activeWeekIndex] || state.weeks[0];
+        syncWeekSelectOptions(els.quickActiveWeekSelect);
+
+        if (today.isSunday || !today.dayConfig) {
+          els.todayDateSubtitle.textContent = `Domingo (${today.formattedDate}) · Dia de descanso`;
+          els.todayCheckinBody.innerHTML = `
+            <div class="rounded-2xl border border-slate-800 bg-slate-950/70 p-3.5 text-xs text-slate-300">
+              <div class="font-bold text-white">Hoje é Domingo — Dia de descanso.</div>
+              <p class="mt-1 text-slate-400">
+                Você pode revisar os dias da <strong>${activeWeek.fullLabel}</strong> abaixo ou escolher a próxima semana no seletor acima.
+              </p>
+            </div>
+          `;
+          return;
+        }
+
+        const dayCfg = today.dayConfig;
+        const dayState = activeWeek.days[dayCfg.key];
+        els.todayDateSubtitle.textContent = `${dayCfg.full} (${today.formattedDate}) · ${activeWeek.fullLabel}`;
+
+        let statusPillHtml = '<span class="rounded-full bg-slate-800 px-2.5 py-0.5 text-[11px] font-semibold text-slate-300">Aguardando resposta</span>';
+        if (dayState.worked) {
+          statusPillHtml = `<span class="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">✓ Confirmado (+${formatBRL(state.settings.dailyRate)})</span>`;
+        } else if (dayState.declinedToday) {
+          statusPillHtml = '<span class="rounded-full bg-rose-500/20 px-2.5 py-0.5 text-[11px] font-bold text-rose-300">Folga / Não trabalhou</span>';
+        }
+
+        els.todayCheckinBody.innerHTML = `
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-base font-extrabold text-white sm:text-lg">
+              Hoje é ${dayCfg.full} — Você vai trabalhar hoje?
+            </h2>
+            ${statusPillHtml}
+          </div>
+
+          <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <button
+              id="btnQuickTodayYes"
+              type="button"
+              class="flex items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-xs font-extrabold transition active:scale-[0.98] sm:text-sm ${
+                dayState.worked
+                  ? 'bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/25 ring-2 ring-emerald-300'
+                  : 'bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/20 hover:bg-emerald-400'
+              }"
+            >
+              <span>✓ SIM, VOU TRABALHAR (+${formatBRL(state.settings.dailyRate)})</span>
+            </button>
+
+            <button
+              id="btnQuickTodayNo"
+              type="button"
+              class="flex items-center justify-center gap-2 rounded-2xl border px-4 py-3.5 text-xs font-bold transition active:scale-[0.98] sm:text-sm ${
+                !dayState.worked && dayState.declinedToday
+                  ? 'border-rose-400 bg-rose-950/50 text-rose-200'
+                  : 'border-slate-700 bg-slate-900/90 text-slate-200 hover:border-rose-500/40 hover:text-rose-200'
+              }"
+            >
+              <span>✕ NÃO VOU HOJE</span>
+            </button>
+          </div>
+        `;
+
+        const yesBtn = document.getElementById('btnQuickTodayYes');
+        const noBtn = document.getElementById('btnQuickTodayNo');
+        if (yesBtn) yesBtn.addEventListener('click', () => applyTodayCheckinDecision(true));
+        if (noBtn) noBtn.addEventListener('click', () => applyTodayCheckinDecision(false));
+      }
+
+      function openAlarmPromptModal() {
+        if (!els.alarmPromptModal) return;
+        const today = getTodayDayInfo();
+        const activeWeek = state.weeks[state.activeWeekIndex] || state.weeks[0];
+        syncWeekSelectOptions(els.alarmModalWeekSelect);
+        if (els.alarmModalWeekBadge) {
+          els.alarmModalWeekBadge.textContent = activeWeek.fullLabel;
+        }
+
+        if (today.isSunday || !today.dayConfig) {
+          if (els.alarmModalQuestion) {
+            els.alarmModalQuestion.textContent = 'Hoje é Domingo — Dia de descanso!';
+          }
+          if (els.alarmModalSubtext) {
+            els.alarmModalSubtext.textContent = 'Aproveite o descanso ou feche para organizar a próxima semana.';
+          }
+          if (els.btnAlarmConfirmYes) els.btnAlarmConfirmYes.classList.add('hidden');
+          if (els.btnAlarmConfirmNo) els.btnAlarmConfirmNo.textContent = 'Entendi, fechar aviso';
+        } else {
+          if (els.alarmModalQuestion) {
+            els.alarmModalQuestion.textContent = `Hoje é ${today.dayConfig.full} — Você vai trabalhar hoje?`;
+          }
+          if (els.alarmModalSubtext) {
+            els.alarmModalSubtext.textContent = `Ao confirmar, o check-in de ${today.dayConfig.short} será salvo na ${activeWeek.fullLabel}.`;
+          }
+          if (els.btnAlarmConfirmYes) {
+            els.btnAlarmConfirmYes.classList.remove('hidden');
+            els.btnAlarmConfirmYes.innerHTML = `<span>✓ SIM, VOU TRABALHAR (+${formatBRL(state.settings.dailyRate)})</span>`;
+          }
+          if (els.btnAlarmConfirmNo) {
+            els.btnAlarmConfirmNo.innerHTML = '<span>✕ NÃO VOU HOJE</span>';
+          }
+        }
+
+        els.alarmPromptModal.classList.remove('hidden');
+        els.alarmPromptModal.classList.add('flex');
+      }
+
+      function closeAlarmPromptModal() {
+        if (!els.alarmPromptModal) return;
+        els.alarmPromptModal.classList.add('hidden');
+        els.alarmPromptModal.classList.remove('flex');
+      }
+
+      // =========================================================================
+      // RENDERIZAÇÃO DA INTERFACE
+      // =========================================================================
+      function render() {
+        const calc = calculateAll(state);
+        const activeCalc = calc.weeks[state.activeWeekIndex] || calc.weeks[0];
+        const activeWeek = activeCalc.week;
+
+        // 0. Card de check-in rápido do dia atual
+        renderTodayCheckinCard();
+
+        // 1. Cabeçalho e indicadores gerais
+        const weeklyAbatePreview = state.settings.abateDaysPerWeek * state.settings.dailyRate;
+        if (els.headerMeta) {
+          els.headerMeta.textContent = `Diária ${formatBRL(state.settings.dailyRate)} · Abate ${state.settings.abateDaysPerWeek} dia(s) (${formatBRL(weeklyAbatePreview)}/sem)`;
+        }
+
+        if (els.summaryInitialDebt) els.summaryInitialDebt.textContent = formatBRL(calc.initialDebt);
+        if (els.summaryRemainingDebt) els.summaryRemainingDebt.textContent = formatBRL(calc.remainingDebt);
+        if (els.summaryTotalNet) els.summaryTotalNet.textContent = formatBRL(calc.totalNetReceived);
+
+        if (els.debtProgressLabel) {
+          els.debtProgressLabel.textContent = `Abatido: ${formatBRL(calc.totalAbated)} (${calc.progressPct.toFixed(0)}%)`;
+        }
+        if (els.debtProgressBar) {
+          els.debtProgressBar.style.width = `${calc.progressPct.toFixed(1)}%`;
+        }
+
+        if (els.debtStatusBadge) {
+          if (calc.remainingDebt <= 0 && calc.initialDebt > 0) {
+            els.debtStatusBadge.textContent = 'Conta quitada';
+            els.debtStatusBadge.className = 'font-bold text-emerald-400';
+          } else {
+            els.debtStatusBadge.textContent = `Falta ${formatBRL(calc.remainingDebt)}`;
+            els.debtStatusBadge.className = 'font-semibold text-amber-300';
+          }
+        }
+
+        // 2. Abas de semanas + botão "+ Nova Semana"
+        if (els.weekTabsContainer) {
+          els.weekTabsContainer.innerHTML = '';
+          calc.weeks.forEach((wCalc, idx) => {
+            const isSelected = idx === state.activeWeekIndex;
+            const hasActivity = wCalc.workedDays > 0 || wCalc.weekAdvances > 0;
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className =
+              'relative inline-flex shrink-0 items-center gap-1.5 rounded-2xl px-3.5 py-2.5 text-xs font-bold transition active:scale-95 ' +
+              (isSelected
+                ? 'bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/20'
+                : 'border border-slate-800 bg-card text-slate-300 hover:border-slate-700 hover:bg-slate-800/80');
+
+            btn.innerHTML = `
+              <span>${wCalc.week.label}</span>
+              ${
+                hasActivity
+                  ? `<span class="inline-block h-2 w-2 rounded-full ${isSelected ? 'bg-slate-950' : 'bg-emerald-400'}"></span>`
+                  : ''
+              }
+            `;
+
+            btn.addEventListener('click', () => {
+              state.activeWeekIndex = idx;
+              saveState();
+              render();
+            });
+
+            els.weekTabsContainer.appendChild(btn);
+          });
+
+          const addTabBtn = document.createElement('button');
+          addTabBtn.type = 'button';
+          addTabBtn.className =
+            'inline-flex shrink-0 items-center gap-1 rounded-2xl border border-dashed border-slate-700 bg-slate-900/60 px-3.5 py-2.5 text-xs font-semibold text-slate-300 transition hover:border-emerald-500/50 hover:text-emerald-300 active:scale-95';
+          addTabBtn.innerHTML = '<span>+ Nova Semana</span>';
+          addTabBtn.addEventListener('click', addNewWeek);
+          els.weekTabsContainer.appendChild(addTabBtn);
+        }
+
+        // 3. Cabeçalho da semana ativa
+        if (els.weekTitle) els.weekTitle.textContent = activeWeek.fullLabel;
+        if (els.weekDaysBadge) {
+          els.weekDaysBadge.textContent = `${activeCalc.workedDays} ${activeCalc.workedDays === 1 ? 'dia trab.' : 'dias trab.'}`;
+        }
+
+        // 4. Grade de dias (Seg a Sáb) com check-in + input de vale direto no dia
+        if (els.daysGrid) {
+          els.daysGrid.innerHTML = '';
+          DAYS_CONFIG.forEach((dayCfg) => {
+            const dayState = activeWeek.days[dayCfg.key];
+            const isWorked = Boolean(dayState.worked);
+            const valeValue = sanitizeMoney(dayState.vale);
+
+            const card = document.createElement('div');
+            card.className =
+              'flex flex-col justify-between rounded-2xl border p-2.5 transition ' +
+              (isWorked
+                ? 'border-emerald-500/50 bg-emerald-950/20'
+                : 'border-slate-800 bg-slate-950/60');
+
+            // Botão grande de check-in do dia
+            const toggleBtn = document.createElement('button');
+            toggleBtn.type = 'button';
+            toggleBtn.className =
+              'flex w-full items-center justify-between rounded-xl px-2.5 py-2.5 text-left transition active:scale-[0.98] ' +
+              (isWorked
+                ? 'bg-emerald-500 text-slate-950 shadow-sm'
+                : 'bg-slate-900 text-slate-200 hover:bg-slate-800');
+
+            toggleBtn.innerHTML = `
+              <div>
+                <div class="text-xs font-extrabold uppercase tracking-wide">${dayCfg.short}</div>
+                <div class="text-[11px] font-semibold ${isWorked ? 'text-slate-950/80' : 'text-slate-400'}">
+                  ${isWorked ? `+${formatBRL(state.settings.dailyRate)}` : 'Não marcado'}
+                </div>
+              </div>
+              <span class="flex h-6 w-6 items-center justify-center rounded-lg text-xs font-black ${
+                isWorked ? 'bg-slate-950 text-emerald-400' : 'border border-slate-700 bg-slate-950 text-slate-500'
+              }">
+                ${isWorked ? '✓' : ''}
+              </span>
+            `;
+
+            toggleBtn.addEventListener('click', () => {
+              dayState.worked = !dayState.worked;
+              if (dayState.worked) dayState.declinedToday = false;
+              saveState();
+              render();
+            });
+
+            // Campo de vale direto no dia da semana
+            const valeWrapper = document.createElement('div');
+            valeWrapper.className = 'mt-2';
+
+            const valeLabel = document.createElement('label');
+            valeLabel.className = 'mb-1 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-400';
+            valeLabel.innerHTML = `
+              <span>Vale (R$)</span>
+              ${valeValue > 0 ? '<span class="text-rose-300">Pegou</span>' : ''}
+            `;
+
+            const valeInput = document.createElement('input');
+            valeInput.type = 'number';
+            valeInput.inputMode = 'decimal';
+            valeInput.step = '0.01';
+            valeInput.min = '0';
+            valeInput.placeholder = '0,00';
+            valeInput.value = valeValue > 0 ? String(valeValue) : '';
+            valeInput.className =
+              'w-full rounded-xl border px-2.5 py-2 text-xs font-bold transition focus:outline-none ' +
+              (valeValue > 0
+                ? 'border-rose-500/50 bg-rose-950/25 text-rose-200 focus:border-rose-400'
+                : 'border-slate-800 bg-slate-900/90 text-slate-200 placeholder-slate-600 focus:border-emerald-500');
+
+            valeInput.addEventListener('input', (e) => {
+              dayState.vale = sanitizeMoney(e.target.value);
+              saveState();
+              updateTotalsOnly();
+            });
+
+            valeInput.addEventListener('blur', (e) => {
+              const clean = sanitizeMoney(e.target.value);
+              dayState.vale = clean;
+              e.target.value = clean > 0 ? String(clean) : '';
+              saveState();
+              render();
+            });
+
+            valeWrapper.appendChild(valeLabel);
+            valeWrapper.appendChild(valeInput);
+
+            card.appendChild(toggleBtn);
+            card.appendChild(valeWrapper);
+            els.daysGrid.appendChild(card);
+          });
+        }
+
+        // 5. Totais da semana e tabela geral
+        updateTotalsOnly();
+      }
+
+      // Atualiza os valores calculados sem destruir inputs ativos enquanto o usuário digita
+      function updateTotalsOnly() {
+        const calc = calculateAll(state);
+        const activeCalc = calc.weeks[state.activeWeekIndex] || calc.weeks[0];
+
+        if (els.summaryInitialDebt) els.summaryInitialDebt.textContent = formatBRL(calc.initialDebt);
+        if (els.summaryRemainingDebt) els.summaryRemainingDebt.textContent = formatBRL(calc.remainingDebt);
+        if (els.summaryTotalNet) els.summaryTotalNet.textContent = formatBRL(calc.totalNetReceived);
+
+        if (els.debtProgressLabel) {
+          els.debtProgressLabel.textContent = `Abatido: ${formatBRL(calc.totalAbated)} (${calc.progressPct.toFixed(0)}%)`;
+        }
+        if (els.debtProgressBar) {
+          els.debtProgressBar.style.width = `${calc.progressPct.toFixed(1)}%`;
+        }
+
+        if (els.debtStatusBadge) {
+          if (calc.remainingDebt <= 0 && calc.initialDebt > 0) {
+            els.debtStatusBadge.textContent = 'Conta quitada';
+            els.debtStatusBadge.className = 'font-bold text-emerald-400';
+          } else {
+            els.debtStatusBadge.textContent = `Falta ${formatBRL(calc.remainingDebt)}`;
+            els.debtStatusBadge.className = 'font-semibold text-amber-300';
+          }
+        }
+
+        if (els.weekDaysBadge) {
+          els.weekDaysBadge.textContent = `${activeCalc.workedDays} ${activeCalc.workedDays === 1 ? 'dia trab.' : 'dias trab.'}`;
+        }
+        if (els.wkGross) els.wkGross.textContent = formatBRL(activeCalc.grossAmount);
+        if (els.wkAbated) els.wkAbated.textContent = `- ${formatBRL(activeCalc.abatedAmount)}`;
+
+        const formattedAbatedDays = Number.isInteger(activeCalc.abatedDays)
+          ? String(activeCalc.abatedDays)
+          : activeCalc.abatedDays.toFixed(1);
+        if (els.wkAbatedDaysText) els.wkAbatedDaysText.textContent = `${formattedAbatedDays} dia(s)`;
+
+        if (els.wkAdvances) els.wkAdvances.textContent = `- ${formatBRL(activeCalc.weekAdvances)}`;
+        if (els.wkNet) els.wkNet.textContent = formatBRL(activeCalc.netPayable);
+        if (els.wkRemainingDebt) els.wkRemainingDebt.textContent = formatBRL(activeCalc.remainingDebt);
+
+        if (activeCalc.netPayable < 0) {
+          if (els.wkNet) els.wkNet.className = 'mt-0.5 text-sm font-extrabold text-rose-400';
+          if (els.wkNegativeWarning) els.wkNegativeWarning.classList.remove('hidden');
+          if (els.wkNegativeAmount) els.wkNegativeAmount.textContent = formatBRL(activeCalc.netPayable);
+        } else {
+          if (els.wkNet) els.wkNet.className = 'mt-0.5 text-sm font-extrabold text-emerald-300';
+          if (els.wkNegativeWarning) els.wkNegativeWarning.classList.add('hidden');
+        }
+
+        // Tabela resumida de todas as semanas
+        if (els.allWeeksTableBody) {
+          els.allWeeksTableBody.innerHTML = '';
+          calc.weeks.forEach((wCalc, idx) => {
+            const isSelected = idx === state.activeWeekIndex;
+            const tr = document.createElement('tr');
+            tr.className =
+              'cursor-pointer transition ' +
+              (isSelected ? 'bg-emerald-500/10 text-white' : 'text-slate-300 hover:bg-slate-800/50');
+
+            tr.innerHTML = `
+              <td class="py-2.5 pr-2 font-bold ${isSelected ? 'text-emerald-300' : 'text-white'}">
+                ${wCalc.week.label}
+              </td>
+              <td class="px-2 py-2.5 text-center font-semibold">
+                ${wCalc.workedDays}
+              </td>
+              <td class="px-2 py-2.5 text-right text-amber-300">
+                ${formatBRL(wCalc.abatedAmount)}
+              </td>
+              <td class="px-2 py-2.5 text-right text-rose-300">
+                ${formatBRL(wCalc.weekAdvances)}
+              </td>
+              <td class="px-2 py-2.5 text-right font-bold ${wCalc.netPayable < 0 ? 'text-rose-400' : 'text-emerald-300'}">
+                ${formatBRL(wCalc.netPayable)}
+              </td>
+              <td class="py-2.5 pl-2 text-right font-semibold text-slate-200">
+                ${formatBRL(wCalc.remainingDebt)}
+              </td>
+            `;
+
+            tr.addEventListener('click', () => {
+              state.activeWeekIndex = idx;
+              saveState();
+              render();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+
+            els.allWeeksTableBody.appendChild(tr);
+          });
+        }
+      }
+
+      // =========================================================================
+      // AÇÕES DE SEMANA, COPIAR RESUMO, MODAIS E TOAST
+      // =========================================================================
+      function addNewWeek() {
+        const nextNum = state.weeks.length + 1;
+        state.weeks.push(createWeek(nextNum));
+        state.activeWeekIndex = state.weeks.length - 1;
+        saveState();
+        render();
+        showToast(`Semana ${nextNum} adicionada.`);
+      }
+
+      function buildWeekSummaryText() {
+        const calc = calculateAll(state);
+        const w = calc.weeks[state.activeWeekIndex] || calc.weeks[0];
+
+        const workedList = DAYS_CONFIG
+          .filter((d) => w.week.days[d.key].worked)
+          .map((d) => d.short);
+
+        const valesList = DAYS_CONFIG
+          .filter((d) => sanitizeMoney(w.week.days[d.key].vale) > 0)
+          .map((d) => `${d.short}: ${formatBRL(sanitizeMoney(w.week.days[d.key].vale))}`);
+
+        const lines = [
+          `📊 *${w.week.fullLabel} — Controle de Diárias*`,
+          `• Dias trabalhados (${w.workedDays}): ${workedList.length ? workedList.join(', ') : 'Nenhum'}`,
+          `• Valor bruto: ${formatBRL(w.grossAmount)}`,
+          `• Abatido da dívida (${w.abatedDays} dia${w.abatedDays === 1 ? '' : 's'}): -${formatBRL(w.abatedAmount)}`,
+          `• Vales na semana: -${formatBRL(w.weekAdvances)}${valesList.length ? ` (${valesList.join(' | ')})` : ''}`,
+          `• *Líquido a receber: ${formatBRL(w.netPayable)}*`,
+          `• *Saldo restante da dívida: ${formatBRL(w.remainingDebt)}*`,
+        ];
+
+        return lines.join('\n');
+      }
+
+      function copyTextReliable(text, successMessage) {
+        try {
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            navigator.clipboard.writeText(text).then(
+              () => showToast(successMessage),
+              () => fallbackCopy(text, successMessage)
+            );
+          } else {
+            fallbackCopy(text, successMessage);
+          }
+        } catch (_) {
+          fallbackCopy(text, successMessage);
+        }
+      }
+
+      function fallbackCopy(text, successMessage) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast(successMessage);
+        } catch (_) {
+          showToast('Não foi possível copiar automaticamente.', true);
+        }
+      }
+
+      function copySummaryToClipboard() {
+        const summary = buildWeekSummaryText();
+        copyTextReliable(summary, 'Resumo da semana copiado!');
+      }
+
+      function showToast(message, isWarning = false) {
+        if (!els.toastMessage) return;
+        els.toastMessage.textContent = message;
+        els.toastMessage.className =
+          'fixed inset-x-4 bottom-5 z-50 mx-auto max-w-md rounded-2xl border px-4 py-3 text-center text-xs font-semibold shadow-2xl backdrop-blur-md transition-all duration-200 ' +
+          (isWarning
+            ? 'border-amber-500/40 bg-slate-900/95 text-amber-200 opacity-100 translate-y-0'
+            : 'border-emerald-500/40 bg-slate-900/95 text-emerald-200 opacity-100 translate-y-0');
+
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          if (!els.toastMessage) return;
+          els.toastMessage.className =
+            'pointer-events-none fixed inset-x-4 bottom-5 z-50 mx-auto max-w-md translate-y-4 rounded-2xl border border-emerald-500/40 bg-slate-900/95 px-4 py-3 text-center text-xs font-semibold text-emerald-200 opacity-0 shadow-2xl backdrop-blur-md transition-all duration-200';
+        }, 2600);
+      }
+
+      function openSettingsModal() {
+        if (!els.settingsModal) return;
+        if (els.inputInitialDebt) els.inputInitialDebt.value = String(state.settings.initialDebt);
+        if (els.inputDailyRate) els.inputDailyRate.value = String(state.settings.dailyRate);
+        if (els.inputAbateDays) els.inputAbateDays.value = String(state.settings.abateDaysPerWeek);
+        els.settingsModal.classList.remove('hidden');
+        els.settingsModal.classList.add('flex');
+      }
+
+      function closeSettingsModal() {
+        if (!els.settingsModal) return;
+        els.settingsModal.classList.add('hidden');
+        els.settingsModal.classList.remove('flex');
+      }
+
+      function openConfirm(title, description, onOk) {
+        pendingConfirmCallback = onOk;
+        if (els.confirmTitle) els.confirmTitle.textContent = title;
+        if (els.confirmDescription) els.confirmDescription.textContent = description;
+        if (els.confirmModal) {
+          els.confirmModal.classList.remove('hidden');
+          els.confirmModal.classList.add('flex');
+        }
+      }
+
+      function closeConfirm() {
+        pendingConfirmCallback = null;
+        if (els.confirmModal) {
+          els.confirmModal.classList.add('hidden');
+          els.confirmModal.classList.remove('flex');
+        }
+      }
+
+      function openBackupModal() {
+        els.backupTextarea.value = JSON.stringify(state);
+        els.backupModal.classList.remove('hidden');
+        els.backupModal.classList.add('flex');
+      }
+
+      function closeBackupModal() {
+        els.backupModal.classList.add('hidden');
+        els.backupModal.classList.remove('flex');
+      }
+
+      function downloadBackupFile() {
+        try {
+          const dataStr = JSON.stringify(state, null, 2);
+          const blob = new Blob([dataStr], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          const dateTag = new Date().toISOString().slice(0, 10);
+          a.href = url;
+          a.download = `backup-diarias-divida-${dateTag}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('Arquivo de backup baixado.');
+        } catch (_) {
+          showToast('Use o botão "Copiar Código Backup" para salvar.', true);
+        }
+      }
+
+      function restoreBackupFromText() {
+        try {
+          const raw = els.backupTextarea.value.trim();
+          if (!raw) {
+            showToast('Cole o código de backup antes de restaurar.', true);
+            return;
+          }
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.weeks) || !parsed.settings) {
+            showToast('Código de backup inválido.', true);
+            return;
+          }
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+          state = loadState();
+          saveState();
+          closeBackupModal();
+          render();
+          showToast('Dados restaurados com sucesso!');
+        } catch (_) {
+          showToast('Erro ao ler o código de backup. Verifique o texto colado.', true);
+        }
+      }
+
+      // =========================================================================
+      // EVENT LISTENERS
+      // =========================================================================
+      function on(el, eventName, handler) {
+        if (el && typeof el.addEventListener === 'function') {
+          el.addEventListener(eventName, handler);
+        }
+      }
+
+      on(els.btnAddWeekInline, 'click', addNewWeek);
+      on(els.btnCopySummary, 'click', copySummaryToClipboard);
+
+      on(els.quickActiveWeekSelect, 'change', (e) => {
+        state.activeWeekIndex = Math.max(0, Math.min(state.weeks.length - 1, parseInt(e.target.value, 10) || 0));
+        saveState();
+        render();
+      });
+
+      on(els.btnSimulateAlarm, 'click', openAlarmPromptModal);
+
+      on(els.alarmModalWeekSelect, 'change', (e) => {
+        state.activeWeekIndex = Math.max(0, Math.min(state.weeks.length - 1, parseInt(e.target.value, 10) || 0));
+        saveState();
+        if (els.alarmModalWeekBadge) {
+          els.alarmModalWeekBadge.textContent = state.weeks[state.activeWeekIndex].fullLabel;
+        }
+        render();
+      });
+
+      on(els.btnAlarmConfirmYes, 'click', () => {
+        applyTodayCheckinDecision(true);
+        closeAlarmPromptModal();
+      });
+
+      on(els.btnAlarmConfirmNo, 'click', () => {
+        const today = getTodayDayInfo();
+        if (!today.isSunday && today.dayConfig) {
+          applyTodayCheckinDecision(false);
+        }
+        closeAlarmPromptModal();
+      });
+
+      on(els.btnCloseAlarmModal, 'click', closeAlarmPromptModal);
+
+      on(els.btnOpenAlarmGuide, 'click', () => {
+        if (els.alarmGuideModal) {
+          els.alarmGuideModal.classList.remove('hidden');
+          els.alarmGuideModal.classList.add('flex');
+        }
+      });
+      on(els.btnCloseAlarmGuide, 'click', () => {
+        if (els.alarmGuideModal) {
+          els.alarmGuideModal.classList.add('hidden');
+          els.alarmGuideModal.classList.remove('flex');
+        }
+      });
+      on(els.alarmGuideModal, 'click', (e) => {
+        if (e.target === els.alarmGuideModal && els.alarmGuideModal) {
+          els.alarmGuideModal.classList.add('hidden');
+          els.alarmGuideModal.classList.remove('flex');
+        }
+      });
+
+      on(els.btnCopyAlarmLink, 'click', () => {
+        const baseUrl = window.location.href.split('?')[0];
+        copyTextReliable(`${baseUrl}?checkin=1`, 'Link com ?checkin=1 copiado!');
+      });
+
+      on(els.btnTestAlarmFromGuide, 'click', () => {
+        if (els.alarmGuideModal) {
+          els.alarmGuideModal.classList.add('hidden');
+          els.alarmGuideModal.classList.remove('flex');
+        }
+        openAlarmPromptModal();
+      });
+
+      on(els.btnOpenBackup, 'click', openBackupModal);
+      on(els.btnFooterBackup, 'click', openBackupModal);
+      on(els.btnCloseBackup, 'click', closeBackupModal);
+      on(els.backupModal, 'click', (e) => {
+        if (e.target === els.backupModal) closeBackupModal();
+      });
+      on(els.btnCopyBackupJson, 'click', () => {
+        copyTextReliable(JSON.stringify(state), 'Código de backup copiado!');
+      });
+      on(els.btnDownloadBackupFile, 'click', downloadBackupFile);
+      on(els.btnRestoreBackup, 'click', restoreBackupFromText);
+
+      on(els.btnOpenSettings, 'click', openSettingsModal);
+      on(els.btnCloseSettings, 'click', closeSettingsModal);
+      on(els.btnCancelSettings, 'click', closeSettingsModal);
+
+      on(els.settingsModal, 'click', (e) => {
+        if (e.target === els.settingsModal) closeSettingsModal();
+      });
+
+      on(els.settingsForm, 'submit', (e) => {
+        e.preventDefault();
+        state.settings.initialDebt = sanitizeMoney(els.inputInitialDebt?.value);
+        state.settings.dailyRate = sanitizeMoney(els.inputDailyRate?.value);
+        state.settings.abateDaysPerWeek = Math.max(
+          0,
+          Math.min(6, parseInt(els.inputAbateDays?.value, 10) || 0)
+        );
+        saveState();
+        closeSettingsModal();
+        render();
+        showToast('Ajustes atualizados.');
+      });
+
+      on(els.btnResetData, 'click', () => {
+        openConfirm(
+          'Resetar todos os dados?',
+          'Isso vai apagar os check-ins de dias, vales lançados e voltar a dívida inicial para R$ 4.100,00.',
+          () => {
+            state = getDefaultState();
+      on(els.btnTriggerInstall, 'click', async () => {
+        if (deferredInstallPrompt && typeof deferredInstallPrompt.prompt === 'function') {
+          try {
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            return;
+          } catch (_) {}
+        }
+        const isFramed = window.self !== window.top;
+        if (isFramed) {
+          showToast('Abra este app fora do quadro no Chrome e toque em ⋮ > Adicionar à tela inicial.', true);
+        } else {
+          showToast('No Chrome: toque nos 3 pontinhos (⋮) > Adicionar à tela inicial.', true);
+        }
+      });
+
+      // Inicialização
+      registerInlinePwa();
+      render();
+
+      // Abre automaticamente o modal estilo despertador se acessado via ?checkin=1 ou ?alarme=1
+      try {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('checkin') === '1' || params.get('alarme') === '1') {
+          openAlarmPromptModal();
+        }
+      } catch (_) {}
+    })();
+  </script>
+</body>
+</html>
